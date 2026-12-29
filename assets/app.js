@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);const entries=[];let busy=false,cancelle
 const config=JSON.parse($('config').textContent);
 const theme=localStorage.getItem('ps-theme');if(theme)document.documentElement.dataset.theme=theme; $('theme').textContent=theme==='dark'?'☀ Light':'☾ Dark';
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem('ps-theme',t);$('theme').textContent=t==='dark'?'☀ Light':'☾ Dark'};
-if(!$('files')){}else{
+if($('file-input')){
 const status=msg=>{$('status').textContent=msg};const format=$('format'),quality=$('quality'),target=$('target');format.value=config.format||'original';target.value=config.target||'';if(config.expand)$('advanced').open=true;
 function sync(){ $('quality-value').textContent=quality.value+'%';$('quality').disabled=format.value==='png';$('quality-hint').textContent=format.value==='png'?'PNG is lossless; quality does not change encoding.':'Higher quality keeps more detail.';document.querySelectorAll('[data-quality]').forEach(b=>b.classList.toggle('active',b.dataset.quality===quality.value)); }
 quality.oninput=sync;format.onchange=sync;document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{quality.value=b.dataset.quality;sync()});sync();
