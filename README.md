@@ -1,2 +1,27 @@
-# pixelshrink
-Private, browser-based image compression, conversion, resizing and editing toolkit.
+# PixelShrink
+
+A browser-based image optimization workspace, built for static hosting on GitHub Pages.
+
+**Live site:** https://ashokkumar562002-coder.github.io/pixelshrink/
+
+## Features
+- Batch processing, drag and drop, file chooser, clipboard paste, example image.
+- Native JPEG, PNG, WebP and browser-dependent AVIF encoding; target KB search with optional downscaling.
+- Resize, per-image coordinate cropping, rotation, horizontal/vertical flip.
+- Original/output preview, actual file sizes, individual downloads and dependency-free ZIP export.
+- Responsive dark/light mode, static SEO tool pages, local theme preference and offline application caching.
+- Images are not uploaded; original metadata is omitted during re-encoding.
+
+## Run locally
+Use Python 3: `python3 -m http.server 8000`, then open http://localhost:8000/. No npm install or backend required.
+
+Run `python3 generate.py` to regenerate HTML pages, sitemap and service worker after changing templates. Source uses standard JavaScript modules. GitHub Pages serves main branch root with .nojekyll. 
+
+## Limitations
+Native encoders differ by browser. AVIF output is feature-dependent and unsupported outputs show an error. PNG re-encoding is lossless but not a specialized PNG optimizer; no guarantee of size reduction or exact target KB. GIF/animated images become still frames. Canvas color management may differ from original. 50 files, 50 MB per image and 60 megapixel decode limit; large batches use device memory. AI background removal/upscaling, PDF generation, Base64 and paid API are not included. Cancellation stops between files. Per-image crop works by pixel coordinates.
+
+## Privacy
+No third-party runtime dependencies, analytics or uploads. GitHub hosts the application itself. Original files are never overwritten. Read the privacy page for details.
+
+## Deployment
+Enable Pages from main branch / root in GitHub Settings → Pages. GitHub's built-in Pages workflow deploys updates. 
