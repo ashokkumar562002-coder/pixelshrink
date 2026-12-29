@@ -25,3 +25,15 @@ No third-party runtime dependencies, analytics or uploads. GitHub hosts the appl
 
 ## Deployment
 Enable Pages from main branch / root in GitHub Settings → Pages. GitHub's built-in Pages workflow deploys updates. 
+
+## Design quality workflow
+
+[DESIGN.md](DESIGN.md) defines the product's design system; [AGENTS.md](AGENTS.md) sets project-level frontend rules. Google's DESIGN.md CLI and the original pinned [Design Slop Cop detector](.design-tools/README.md) are development-only tools.
+
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium --only-shell
+npm run design:check
+```
+
+Run a single page during iteration with `npm run design:audit -- /resize-image/`. The full audit checks every sitemap page and writes evidence and screenshots to `.design-results/`. A finding exits nonzero for review; the score is heuristic, not a design-quality guarantee. Run functional/browser tests and inspect mobile layouts alongside the detector. GitHub Actions checks the design on pushes and pull requests.
