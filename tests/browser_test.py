@@ -24,7 +24,7 @@ try:
   page.locator('#theme').click();assert page.locator('html').get_attribute('data-theme')=='dark'
   page.set_viewport_size({'width':375,'height':812});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth');print('375px responsive layout verified')
   page.goto('http://127.0.0.1:8765/compress-image-to-100kb/');assert page.locator('#target').input_value()=='100';assert page.locator('#format').input_value()=='jpg'
-  page.locator('#sample').click();page.locator('.file-meta').filter(has_text='1600 × 1000').wait_for();page.locator('#sample').click();page.locator('.file-row').nth(1).wait_for();page.locator('#run').click();page.locator('#status').filter(has_text='2 of 2 images processed.').wait_for(timeout=60000);print('Batch and 100 KB preset verified')
+  page.locator('#sample').click();page.locator('.file-meta').filter(has_text='1600 × 1000').wait_for();page.locator('#sample').click();page.locator('.file-meta').nth(1).filter(has_text='1600 × 1000').wait_for();page.locator('#run').click();page.locator('#status').filter(has_text='2 of 2 images processed.').wait_for(timeout=60000);print('Batch and 100 KB preset verified')
   assert not errors,errors
   b.close()
 finally:server.terminate();server.wait()

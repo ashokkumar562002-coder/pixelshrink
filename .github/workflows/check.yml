@@ -16,3 +16,13 @@ jobs:
       - run: npm test
       - run: node --check assets/app.js && node --check sw.js
       - run: python3 generate.py && git diff --exit-code
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.58.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser_test.py
