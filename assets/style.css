@@ -23,3 +23,27 @@
 @media(max-width:440px){.row-actions .btn{min-height:40px}}
 
 .workspace:has(.inventory:not([hidden])){align-items:start}
+
+/* Original-image crop coordinates, with a real shade and eight handles. */
+.crop-instruction{margin:12px 0;color:var(--muted)}
+.crop-view{display:flex;justify-content:center;align-items:center;background:var(--bg);padding:10px;overflow:hidden}
+.crop-stage{position:relative;display:inline-block;max-width:100%;touch-action:none;user-select:none;overflow:hidden;line-height:0;cursor:crosshair}
+.crop-stage img{display:block;max-width:100%;max-height:42vh;width:auto;height:auto;pointer-events:none}
+.crop-selection{position:absolute;box-sizing:border-box;border:2px solid #fff;outline:1px solid #006d59;box-shadow:0 0 0 9999px rgba(0,0,0,.48);cursor:move;touch-action:none}
+.crop-handle{position:absolute;display:block;width:14px;height:14px;box-sizing:border-box;border:2px solid #006d59;background:white;border-radius:2px;touch-action:none;z-index:1}
+.crop-handle[data-handle=nw]{top:0;left:0;cursor:nwse-resize}
+.crop-handle[data-handle=n]{top:0;left:50%;transform:translateX(-50%);cursor:ns-resize}
+.crop-handle[data-handle=ne]{top:0;right:0;cursor:nesw-resize}
+.crop-handle[data-handle=e]{top:50%;right:0;transform:translateY(-50%);cursor:ew-resize}
+.crop-handle[data-handle=se]{bottom:0;right:0;cursor:nwse-resize}
+.crop-handle[data-handle=s]{bottom:0;left:50%;transform:translateX(-50%);cursor:ns-resize}
+.crop-handle[data-handle=sw]{bottom:0;left:0;cursor:nesw-resize}
+.crop-handle[data-handle=w]{top:50%;left:0;transform:translateY(-50%);cursor:ew-resize}
+#crop-info{margin:8px 0 14px}
+.background-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.background-previews h3{margin:0 0 8px}
+.background-previews canvas{display:block;width:100%;height:auto;max-width:100%;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0/16px 16px;border:1px solid var(--line)}
+#background-original{cursor:crosshair}
+#background-feedback{min-height:22px;margin:8px 0}
+.row-actions{flex-wrap:wrap}
+@media(max-width:500px){.crop-handle{width:20px;height:20px}.background-previews{gap:8px}.crop-stage img{max-height:35vh}}

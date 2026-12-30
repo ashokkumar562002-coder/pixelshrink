@@ -27,6 +27,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_test.py
       - run: python tests/responsive_test.py
+      - run: python tests/editing_test.py
   design:
     runs-on: ubuntu-24.04
     steps:

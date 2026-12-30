@@ -27,16 +27,41 @@ async function indexedPNG(canvas,quality){
  const header=new Uint8Array(13),v=new DataView(header.buffer);v.setUint32(0,w);v.setUint32(4,h);header[8]=8;header[9]=3;
  return new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),pngChunk('IHDR',header),pngChunk('PLTE',palette),pngChunk('tRNS',alpha),pngChunk('IDAT',z),pngChunk('IEND',new Uint8Array())],{type:'image/png'});
 }
+// Remove edge-connected pixels similar to a sampled background color.
+// A manually sampled color can also seed the connected region at its pixel.
+export function removeBackground(canvas,tolerance=35,sample=null){
+ const w=canvas.width,h=canvas.height,n=w*h;if(n>16000000)throw Error('Background removal supports up to 16 megapixels. Resize first.');
+ const ctx=canvas.getContext('2d',{willReadFrequently:true}),im=ctx.getImageData(0,0,w,h),d=im.data;
+ const dist=(a,b)=>Math.sqrt(((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2)/3);
+ const at=i=>[d[i*4],d[i*4+1],d[i*4+2]];
+ const corners=[0,w-1,(h-1)*w,n-1].filter(i=>d[4*i+3]>0).map(at);
+ const limit=Math.max(0,Math.min(100,tolerance))*2.55;
+ // Select the corner color with broadest support, rather than averaging foreground corners.
+ const target=sample?.color||corners.sort((a,b)=>corners.filter(c=>dist(b,c)<=limit).length-corners.filter(c=>dist(a,c)<=limit).length)[0];
+ if(!target)return {removed:0,total:n};
+ const seen=new Uint8Array(n),queue=new Uint32Array(n);let head=0,tail=0;
+ const visit=i=>{if(seen[i])return;seen[i]=1;const p=i*4;if(d[p+3]===0||Math.sqrt(((d[p]-target[0])**2+(d[p+1]-target[1])**2+(d[p+2]-target[2])**2)/3)<=limit)queue[tail++]=i};
+ for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x)}
+ for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1)}
+ if(sample&&Number.isFinite(sample.x)&&Number.isFinite(sample.y))visit(Math.min(h-1,Math.max(0,Math.floor(sample.y*h)))*w+Math.min(w-1,Math.max(0,Math.floor(sample.x*w))));
+ let removed=0;
+ while(head<tail){const i=queue[head++],x=i%w,y=Math.floor(i/w);if(d[i*4+3])removed++;d[i*4+3]=0;if(x>0)visit(i-1);if(x<w-1)visit(i+1);if(y>0)visit(i-w);if(y<h-1)visit(i+w)}
+ ctx.putImageData(im,0,0);return {removed,total:n};
+}
 export async function processImage(file,s,crop){
  const img=await decode(file),type=s.format==='original'?(Object.values(types).includes(file.type)?file.type:'image/png'):types[s.format];
+ if(s.removeBackground&&!['image/png','image/webp','image/avif'].includes(type))throw Error('Choose PNG or WebP for a transparent background.');
  let canvas=canvasFor(img,{...s,type},crop),blob,method;
+ // Sample on transformed canvas only when no geometric edits are requested; otherwise use color at edges.
+ let backgroundResult=null;
+ if(s.removeBackground){const sample=s.backgroundSample;const mapped=sample&&(crop||s.rotate||s.flipX||s.flipY)?{color:sample.color}:sample;backgroundResult=removeBackground(canvas,s.backgroundTolerance,mapped);}
  const target=s.target*1024,q=s.quality/100;
- const unchanged=!crop&&!s.width&&!s.height&&!s.rotate&&!s.flipX&&!s.flipY&&!s.removeMetadata&&type===file.type;
+ const unchanged=!crop&&!s.width&&!s.height&&!s.rotate&&!s.flipX&&!s.flipY&&!s.removeMetadata&&!s.removeBackground&&type===file.type;
  // A smaller untouched input already satisfies the requested limit when no edits are needed.
  if(unchanged&&target&&file.size<=target)return {blob:file,width:img.naturalWidth,height:img.naturalHeight,targetMet:true,type,method:'Original already meets target'};
  async function optimize(c){
-  let b=await encode(c,type,q),m='Re-encoded';
-  if(type==='image/png'&&q<1){const indexed=await indexedPNG(c,q);if(indexed&&indexed.size<b.size){b=indexed;m='Palette optimized'}}
+  let b=await encode(c,type,q),m=s.removeBackground?(backgroundResult.removed?'Background removed':'No matching background'):'Re-encoded';
+  if(type==='image/png'&&q<1){const indexed=await indexedPNG(c,q);if(indexed&&indexed.size<b.size){b=indexed;m=s.removeBackground?(backgroundResult.removed?'Background removed · Palette optimized':'No matching background · Palette optimized'):'Palette optimized'}}
   return [b,m];
  }
  [blob,method]=await optimize(canvas);
