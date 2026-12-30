@@ -30,22 +30,25 @@ function compare(e,scroll=true){selected=e;$('comparison').hidden=false;$('origi
 $('compare-range').oninput=e=>$('compare-stage').style.setProperty('--split',e.target.value+'%');
 // Visual crop selection stays in original-image coordinates at every display size.
 let cropEntry,cropDraft,drag=null;
-const stage=$('crop-stage'),selection=$('crop-selection'),cropImg=$('crop-img');
+const stage=$('crop-stage'),selection=$('crop-selection'),cropImg=$('crop-img'),cropView=$('crop-view'),cropDialog=$('crop-dialog');
+function fitCrop(){if(!cropEntry||!cropDialog.open)return;const css=getComputedStyle(cropView),w=cropView.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),h=cropView.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);if(w<=0||h<=0)return;const scale=Math.min(w/cropEntry.width,h/cropEntry.height,1);stage.style.width=cropEntry.width*scale+'px';stage.style.height=cropEntry.height*scale+'px'}
+new ResizeObserver(fitCrop).observe(cropView);
 function showCrop(c,fields=true){cropDraft=c;if(fields)for(const k of ['x','y','w','h'])$('crop-'+k).value=c[k];selection.style.left=c.x/cropEntry.width*100+'%';selection.style.top=c.y/cropEntry.height*100+'%';selection.style.width=c.w/cropEntry.width*100+'%';selection.style.height=c.h/cropEntry.height*100+'%'}
 function cropValues(){return Object.fromEntries(['x','y','w','h'].map(k=>[k,+$('crop-'+k).value]))}
 function validCrop(c){return Object.values(c).every(n=>Number.isInteger(n)&&n>=0)&&c.w>0&&c.h>0&&c.x+c.w<=cropEntry.width&&c.y+c.h<=cropEntry.height}
-function openCrop(e){cropEntry=e;const c=e.crop||{x:0,y:0,w:e.width,h:e.height};cropImg.src=e.url;$('crop-info').textContent='Original dimensions: '+e.width+' × '+e.height+' px';$('crop-error').textContent='';showCrop({...c});$('crop-dialog').showModal()}
+function openCrop(e){cropEntry=e;const x=Math.floor(e.width*.08),y=Math.floor(e.height*.08),c=e.crop===null?{x:0,y:0,w:e.width,h:e.height}:e.crop||{x,y,w:e.width-2*x,h:e.height-2*y};cropImg.src=e.url;$('crop-info').textContent='Original dimensions: '+e.width+' × '+e.height+' px';$('crop-error').textContent='';drag=null;showCrop({...c});cropDialog.showModal();fitCrop();}
 function point(ev){const r=cropImg.getBoundingClientRect(),clamp=(v,max)=>Math.min(max,Math.max(0,v));return {x:clamp(Math.round((ev.clientX-r.left)/r.width*cropEntry.width),cropEntry.width),y:clamp(Math.round((ev.clientY-r.top)/r.height*cropEntry.height),cropEntry.height)}}
-stage.onpointerdown=ev=>{if(ev.button!==0&&ev.pointerType==='mouse')return;ev.preventDefault();const p=point(ev),c={...cropDraft},handle=ev.target.dataset.handle,full=c.x===0&&c.y===0&&c.w===cropEntry.width&&c.h===cropEntry.height;drag={id:ev.pointerId,p,c,mode:handle||(selection.contains(ev.target)&&!full?'move':'draw')};stage.setPointerCapture(ev.pointerId)};
+stage.onpointerdown=ev=>{if(ev.button!==0&&ev.pointerType==='mouse')return;ev.preventDefault();stage.focus({preventScroll:true});const p=point(ev),c={...cropDraft},handle=ev.target.dataset.handle,full=c.x===0&&c.y===0&&c.w===cropEntry.width&&c.h===cropEntry.height;drag={id:ev.pointerId,p,c,mode:handle||(selection.contains(ev.target)&&!full?'move':'draw')};stage.setPointerCapture(ev.pointerId)};
 stage.onpointermove=ev=>{if(!drag||ev.pointerId!==drag.id)return;const p=point(ev),{c,mode}=drag,W=cropEntry.width,H=cropEntry.height;const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));let next={...c};
  if(mode==='draw'){const x=Math.min(p.x,drag.p.x),y=Math.min(p.y,drag.p.y);next={x:Math.min(W-1,x),y:Math.min(H-1,y),w:Math.max(1,Math.abs(p.x-drag.p.x)),h:Math.max(1,Math.abs(p.y-drag.p.y))}}
  else if(mode==='move'){next.x=clamp(c.x+p.x-drag.p.x,0,W-c.w);next.y=clamp(c.y+p.y-drag.p.y,0,H-c.h)}
- else {let l=c.x,t=c.y,r=c.x+c.w,b=c.y+c.h;if(mode.includes('w'))l=clamp(p.x,0,r-1);if(mode.includes('e'))r=clamp(p.x,l+1,W);if(mode.includes('n'))t=clamp(p.y,0,b-1);if(mode.includes('s'))b=clamp(p.y,t+1,H);next={x:l,y:t,w:r-l,h:b-t}}
+ else {let l=c.x,t=c.y,r=c.x+c.w,b=c.y+c.h;if(mode.includes('w'))l=clamp(l+p.x-drag.p.x,0,r-1);if(mode.includes('e'))r=clamp(r+p.x-drag.p.x,l+1,W);if(mode.includes('n'))t=clamp(t+p.y-drag.p.y,0,b-1);if(mode.includes('s'))b=clamp(b+p.y-drag.p.y,t+1,H);next={x:l,y:t,w:r-l,h:b-t}}
  showCrop(next);$('crop-error').textContent='';
 };
 stage.onpointerup=stage.onpointercancel=ev=>{if(drag?.id===ev.pointerId)drag=null};
+stage.onkeydown=ev=>{const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!delta||!cropDraft)return;ev.preventDefault();const c={...cropDraft},step=ev.shiftKey?10:1;c.x=Math.max(0,Math.min(cropEntry.width-c.w,c.x+delta[0]*step));c.y=Math.max(0,Math.min(cropEntry.height-c.h,c.y+delta[1]*step));showCrop(c)};
 for(const k of ['x','y','w','h'])$('crop-'+k).oninput=()=>{const c=cropValues();if(validCrop(c)){showCrop(c,false);$('crop-error').textContent=''}};
-$('crop-apply').onclick=()=>{const c=cropValues();if(!validCrop(c)){$('crop-error').textContent='Crop must fit within original dimensions.';return}cropEntry.crop=c.x===0&&c.y===0&&c.w===cropEntry.width&&c.h===cropEntry.height?null:c;$('crop-dialog').close();render();status('Crop set. Process images to apply it.')};
+$('crop-apply').onclick=()=>{const c=cropValues();if(!validCrop(c)){$('crop-error').textContent='Crop must fit within original dimensions.';return}const next=c.x===0&&c.y===0&&c.w===cropEntry.width&&c.h===cropEntry.height?null:c;if(JSON.stringify(cropEntry.crop||null)!==JSON.stringify(next)&&cropEntry.result){if(cropEntry.outUrl)URL.revokeObjectURL(cropEntry.outUrl);cropEntry.outUrl=null;cropEntry.result=null;if(selected===cropEntry){selected=null;$('comparison').hidden=true}}cropEntry.crop=next;$('crop-dialog').close();render();status('Crop set. Process images to apply it.')};
 $('crop-reset').onclick=()=>{showCrop({x:0,y:0,w:cropEntry.width,h:cropEntry.height});$('crop-error').textContent=''};
 $('crop-close').onclick=()=>$('crop-dialog').close();
 // Color sampling preview is intentionally downscaled; final processing uses full resolution.

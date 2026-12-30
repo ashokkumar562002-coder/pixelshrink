@@ -1,7 +1,7 @@
 """Visual crop area selection, resizing and transparent-background regression."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import os, subprocess, time
+import os, subprocess, time, base64
 root=Path(__file__).resolve().parents[1]
 server=subprocess.Popen(['python3','-m','http.server','8767','--bind','127.0.0.1'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
@@ -14,6 +14,7 @@ try:
   page.locator('#sample').click()
   page.locator('#crop-dialog').wait_for(state='visible')
   page.locator('#crop-img').evaluate('img=>img.decode()')
+  page.locator('#crop-reset').click()
   r=page.locator('#crop-img').bounding_box()
   page.mouse.move(r['x']+r['width']*.2,r['y']+r['height']*.2);page.mouse.down()
   page.mouse.move(r['x']+r['width']*.7,r['y']+r['height']*.6,steps=8);page.mouse.up()
@@ -28,6 +29,37 @@ try:
   page.locator('#status').filter(has_text='1 of 1 images processed.').wait_for(timeout=60000)
   assert f'{w2} × {h2}' in page.locator('.file-meta').inner_text()
   print('Drag crop and resize handle:',w2,h2)
+  # Reproduce the reported portrait dimensions, including an intentionally short mobile viewport.
+  page.goto('http://127.0.0.1:8767/crop-image/')
+  portrait=page.evaluate('''()=>{const c=document.createElement('canvas');c.width=1086;c.height=1448;const ctx=c.getContext('2d');ctx.fillStyle='#dae4df';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#32634e';ctx.fillRect(280,180,526,1088);ctx.fillStyle='#f2d6be';ctx.fillRect(320,480,446,500);ctx.fillStyle='#263a31';ctx.font='bold 76px sans-serif';ctx.textAlign='center';ctx.fillText('PRODUCT',543,630);return c.toDataURL().split(',')[1]}''')
+  page.locator('#file-input').set_input_files({'name':'portrait.png','mimeType':'image/png','buffer':base64.b64decode(portrait)})
+  page.locator('#crop-dialog').wait_for(state='visible')
+  page.locator('#crop-img').evaluate('img=>img.decode()')
+  for width,height in [(1860,898),(1440,900),(768,1024),(375,812),(320,568),(667,375)]:
+   page.set_viewport_size({'width':width,'height':height})
+   page.wait_for_function('''()=>{const v=document.querySelector('#crop-view'),s=document.querySelector('#crop-stage'),r=s.getBoundingClientRect(),b=v.getBoundingClientRect();return r.width>0 && r.height>0 && r.left>=b.left && r.top>=b.top && r.right<=b.right+.5 && r.bottom<=b.bottom+.5 && Math.abs(r.width/r.height-1086/1448)<.01 && Math.abs(r.height-Math.min(v.clientHeight-parseFloat(getComputedStyle(v).paddingTop)-parseFloat(getComputedStyle(v).paddingBottom),(v.clientWidth-parseFloat(getComputedStyle(v).paddingLeft)-parseFloat(getComputedStyle(v).paddingRight))*1448/1086,1448))<2}''')
+   geometry=page.evaluate('''()=>{const d=document.querySelector('#crop-dialog'),r=d.getBoundingClientRect(),img=document.querySelector('#crop-img').getBoundingClientRect(),sel=document.querySelector('#crop-selection').getBoundingClientRect(),a=document.querySelector('#crop-apply').getBoundingClientRect();return {overflow:d.scrollWidth>d.clientWidth+1||d.scrollHeight>d.clientHeight+1,contained:r.top>=0&&r.left>=0&&r.bottom<=innerHeight+.5&&r.right<=innerWidth+.5,button:a.bottom<=r.bottom&&a.right<=r.right,selected:sel.width>0&&sel.height>0&&sel.left>img.left&&sel.right<img.right,ratio:img.width/img.height}}''')
+   assert not geometry['overflow'] and geometry['contained'] and geometry['button'] and geometry['selected'],(width,height,geometry)
+   assert abs(geometry['ratio']-.75)<.01
+   if width in (1860,768,375):page.screenshot(path=root/'.design-results'/f'crop-portrait-{width}.png')
+   print('Portrait editor fully fits:',width,height)
+  page.set_viewport_size({'width':375,'height':812})
+  page.locator('#crop-stage').focus()
+  before=int(page.locator('#crop-x').input_value())
+  page.keyboard.press('Shift+ArrowRight')
+  assert int(page.locator('#crop-x').input_value())==before+10
+  page.locator('#crop-reset').click()
+  r=page.locator('#crop-img').bounding_box()
+  page.mouse.move(r['x']+r['width']*.2,r['y']+r['height']*.2);page.mouse.down()
+  page.mouse.move(r['x']+r['width']*.8,r['y']+r['height']*.75,steps=8);page.mouse.up()
+  pw=int(page.locator('#crop-w').input_value());ph=int(page.locator('#crop-h').input_value())
+  assert abs(pw-652)<10 and abs(ph-796)<10,(pw,ph)
+  page.locator('#crop-apply').click();page.locator('#run').click()
+  page.locator('#status').filter(has_text='1 of 1 images processed.').wait_for(timeout=60000)
+  assert f'{pw} × {ph}' in page.locator('.file-meta').inner_text()
+  with page.expect_download() as d:page.locator('#download-single').click()
+  assert d.value.suggested_filename.endswith('.png')
+  print('Portrait crop coordinates and download verified:',pw,ph)
   page.goto('http://127.0.0.1:8767/remove-background/')
   page.locator('#sample').click();page.locator('.file-meta').filter(has_text='1600 × 1000').wait_for()
   page.get_by_role('button',name='Select background',exact=True).click()
