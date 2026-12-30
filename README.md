@@ -18,10 +18,10 @@ Use Python 3: `python3 -m http.server 8000`, then open http://localhost:8000/. N
 Run `python3 generate.py` to regenerate HTML pages, sitemap and service worker after changing templates. Source uses standard JavaScript modules. GitHub Pages serves main branch root with .nojekyll. 
 
 ## Limitations
-Native encoders differ by browser. AVIF output is feature-dependent and unsupported outputs show an error. PNG re-encoding is lossless but not a specialized PNG optimizer; no guarantee of size reduction or exact target KB. GIF/animated images become still frames. Canvas color management may differ from original. 50 files, 50 MB per image and 60 megapixel decode limit; large batches use device memory. AI background removal/upscaling, PDF generation, Base64 and paid API are not included. Cancellation stops between files. Per-image crop works by pixel coordinates.
+Native encoders differ by browser. AVIF output is feature-dependent and unsupported outputs show an error. PNG quality below 100% enables indexed palette optimization (up to 256 colors, including transparency; color precision may be reduced). At 100% the canvas uses truecolor PNG. For unchanged same-format images the original is retained if no smaller result is available; explicit image edits or format changes can increase file size. Exact target KB is best effort. Indexed optimization needs CompressionStream and supports up to 8 megapixels per pass. GIF/animated images become still frames. Canvas color management may differ from original. 50 files, 50 MB per image and 60 megapixel decode limit; large batches use device memory. AI background removal/upscaling, PDF generation, Base64 and paid API are not included. Cancellation stops between files. Per-image crop works by pixel coordinates.
 
 ## Privacy
-No third-party runtime dependencies, analytics or uploads. GitHub hosts the application itself. Original files are never overwritten. Read the privacy page for details.
+No third-party runtime dependencies, analytics or uploads. GitHub hosts the application itself. Original files are never overwritten. Retained originals retain their metadata; use Remove metadata to force re-encoding. Read the privacy page for details.
 
 ## Deployment
 Enable Pages from main branch / root in GitHub Settings → Pages. GitHub's built-in Pages workflow deploys updates. 
