@@ -4,6 +4,8 @@ A browser-based image optimization workspace, built for static hosting on GitHub
 
 **Live site:** https://ashokkumar562002-coder.github.io/pixelshrink/
 
+Developed by [Ashok Sharma](https://ashoksharma.42web.io/), web developer. Visit the portfolio for more projects and contact details.
+
 ## Features
 - Batch processing, drag and drop, file chooser, clipboard paste, example image.
 - Native JPEG, PNG, WebP and browser-dependent AVIF encoding; target KB search with optional downscaling.
